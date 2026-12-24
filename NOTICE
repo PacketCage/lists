@@ -28,3 +28,8 @@ CERT Polska Warning List (cert-polska.txt.gz)
 Source: https://cert.pl/en/warning-list/ . CERT Polska states the list may be used by any
 user for any purpose, including commercial purposes. No endorsement by CERT Polska or NASK
 is implied.
+
+IPtoASN (ip2asn-combined.tsv.gz)
+Source: https://iptoasn.com . Released into the public domain under the Open Data Commons
+Public Domain Dedication and License (PDDL 1.0): https://opendatacommons.org/licenses/pddl/1-0/
+Copied unchanged.
