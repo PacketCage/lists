@@ -66,4 +66,16 @@ for entry in "${LISTS[@]}"; do
   fi
   echo "$name: published $new lines"
 done
+# GitHub pauses scheduled jobs in a public repository after 60 days without commits. This job
+# only updates release files, so once a month it records the date in a small file and commits
+# it as GitHub's own bot.
+if [[ "$(date -u +%d)" == 01 ]]; then
+  cd "$GITHUB_WORKSPACE"
+  date -u +%Y-%m-%d > last-check.txt
+  git config user.name "github-actions[bot]"
+  git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+  git add last-check.txt
+  git commit -m "Monthly check-in (keeps the daily job active)" && git push || true
+fi
+
 exit $status
