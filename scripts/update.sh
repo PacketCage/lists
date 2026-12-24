@@ -66,6 +66,32 @@ for entry in "${LISTS[@]}"; do
   fi
   echo "$name: published $new lines"
 done
+
+# IPtoASN country table (public domain, PDDL 1.0, https://iptoasn.com), used by PacketCage's
+# New country alerts and Block countries. Copied monthly (1st of the month, or a manual run)
+# or when missing, as the same .gz file iptoasn.com publishes.
+if [[ "$(date -u +%d)" == 01 || "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]] || \
+   ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx ip2asn-combined.tsv.gz; then
+  if curl -fsSL --retry 3 --max-time 600 -A "$ua" -o ip2asn-combined.tsv.gz https://iptoasn.com/data/ip2asn-combined.tsv.gz \
+     && gzip -t ip2asn-combined.tsv.gz; then
+    new=$(gzip -dc ip2asn-combined.tsv.gz | wc -l)
+    old=0
+    if gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern ip2asn-combined.tsv.gz --output old-ip2asn.gz --clobber 2>/dev/null; then
+      old=$(gzip -dc old-ip2asn.gz | wc -l)
+    fi
+    if [[ "$new" -lt 100000 || ( "$old" -gt 0 && "$new" -lt $((old / 2)) ) ]]; then
+      echo "::warning::ip2asn: new copy looks broken ($new lines, was $old), keeping the published copy"
+      status=1
+    else
+      gh release upload "$TAG" ip2asn-combined.tsv.gz --repo "$GITHUB_REPOSITORY" --clobber
+      echo "ip2asn: published $new lines"
+    fi
+  else
+    echo "::warning::ip2asn: download failed, keeping the published copy"
+    status=1
+  fi
+fi
+
 # GitHub pauses scheduled jobs in a public repository after 60 days without commits. This job
 # only updates release files, so once a month it records the date in a small file and commits
 # it as GitHub's own bot.
